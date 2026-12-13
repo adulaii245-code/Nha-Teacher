@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Authenticated learner progress, CEFR level, XP, streak, hearts, and completed lessons.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the learner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the learner"
+        },
+        "currentLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"],
+          "description": "Active CEFR level"
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total accumulated experience points"
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Consecutive daily practice streak"
+        },
+        "hearts": {
+          "type": "integer",
+          "description": "Current remaining hearts (0 to 5)"
+        },
+        "lastPracticeDay": {
+          "type": "string",
+          "description": "ISO date yyyy-MM-dd of last completed practice"
+        },
+        "completedLessonIds": {
+          "type": "array",
+          "description": "IDs of completed static and AI lessons"
+        },
+        "unlockedLevels": {
+          "type": "array",
+          "description": "Unlocked CEFR levels"
+        },
+        "placementTaken": {
+          "type": "boolean",
+          "description": "Whether placement test has been completed"
+        },
+        "darkModePref": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "description": "User theme preference"
+        },
+        "masteredWordsCount": {
+          "type": "integer",
+          "description": "Total vocabulary words mastered across completed lessons"
+        },
+        "totalExercisesAnswered": {
+          "type": "integer",
+          "description": "Total interactive exercises answered"
+        },
+        "totalExercisesCorrect": {
+          "type": "integer",
+          "description": "Total interactive exercises answered correctly"
+        },
+        "certifiedLevels": {
+          "type": "array",
+          "description": "CEFR levels certified via official 25-question exam"
+        },
+        "remediationLessonIds": {
+          "type": "array",
+          "description": "Required review lesson IDs after failing a level certification exam"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "currentLevel",
+        "xp",
+        "streakDays",
+        "hearts",
+        "lastPracticeDay",
+        "completedLessonIds",
+        "unlockedLevels",
+        "placementTaken",
+        "darkModePref",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SrsItem": {
+      "title": "SrsItem",
+      "description": "Spaced repetition review card generated when a learner misses an exercise.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Source lesson ID"
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Exercise question or phrase"
+        },
+        "correctAnswer": {
+          "type": "string",
+          "description": "Expected answer"
+        },
+        "userWrongAnswer": {
+          "type": "string",
+          "description": "Learner's mistaken input"
+        },
+        "ruleSummary": {
+          "type": "string",
+          "description": "Short Portuguese grammar/vocabulary explanation"
+        },
+        "aiExplanation": {
+          "type": "string",
+          "description": "Optional deeper Gemini personalized explanation"
+        },
+        "box": {
+          "type": "integer",
+          "description": "Leitner SRS box 1..5"
+        },
+        "nextReviewAtMillis": {
+          "type": "integer",
+          "description": "Epoch millis for next scheduled SRS review"
+        },
+        "errorCount": {
+          "type": "integer",
+          "description": "Number of times missed"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "lessonId",
+        "cefrLevel",
+        "prompt",
+        "correctAnswer",
+        "userWrongAnswer",
+        "ruleSummary",
+        "box",
+        "nextReviewAtMillis",
+        "errorCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomLesson": {
+      "title": "CustomLesson",
+      "description": "AI-generated custom lesson created dynamically via Firebase AI Logic.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "unitTitle": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "grammarExplanation": {
+          "type": "string"
+        },
+        "portugueseComparison": {
+          "type": "string"
+        },
+        "culturalPronunciationTip": {
+          "type": "string"
+        },
+        "vocabulary": {
+          "type": "array"
+        },
+        "examples": {
+          "type": "array"
+        },
+        "exercises": {
+          "type": "array"
+        },
+        "xpReward": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "cefrLevel",
+        "unitTitle",
+        "title",
+        "subtitle",
+        "grammarExplanation",
+        "portugueseComparison",
+        "culturalPronunciationTip",
+        "vocabulary",
+        "examples",
+        "exercises",
+        "xpReward",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Message in the AI Conversation Tutor chat.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string"
+        },
+        "correction": {
+          "type": "string"
+        },
+        "translationPt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "cefrLevel",
+        "role",
+        "text",
+        "createdAt"
+      ]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "CEFR Level Certification Exam result, score breakdown, digital certificate eligibility, and diagnostic remediation plan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cefrLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "overallPercent": { "type": "integer" },
+        "grammarScore": { "type": "integer" },
+        "readingScore": { "type": "integer" },
+        "listeningScore": { "type": "integer" },
+        "writingScore": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "diagnosticSummaryPt": { "type": "string" },
+        "remediationLessonIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "cefrLevel",
+        "overallPercent",
+        "grammarScore",
+        "readingScore",
+        "listeningScore",
+        "writingScore",
+        "passed",
+        "diagnosticSummaryPt",
+        "remediationLessonIds",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "#/backend/entities/UserProgress",
+      "description": "Per-user learning progress profile"
+    },
+    "/users/{userId}/srs_items/{itemId}": {
+      "schema": "#/backend/entities/SrsItem",
+      "description": "User's SRS review cards for missed exercises"
+    },
+    "/users/{userId}/custom_lessons/{lessonId}": {
+      "schema": "#/backend/entities/CustomLesson",
+      "description": "User's Gemini-generated custom lessons"
+    },
+    "/users/{userId}/tutor_messages/{messageId}": {
+      "schema": "#/backend/entities/TutorMessage",
+      "description": "User's AI tutor conversation history"
+    },
+    "/users/{userId}/exam_attempts/{attemptId}": {
+      "schema": "#/backend/entities/ExamAttempt",
+      "description": "User's CEFR certification exam attempts and diagnostic reports"
+    }
+  }
+}

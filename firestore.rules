@@ -1,0 +1,284 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCefr(level) {
+      return level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    }
+
+    function isValidUserProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidCefr(data.currentLevel) &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.hearts is int && data.hearts >= 0 && data.hearts <= 5 &&
+             data.lastPracticeDay is string && data.lastPracticeDay.size() <= 20 &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 1500 &&
+             (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
+             data.unlockedLevels is list && data.unlockedLevels.size() >= 1 && data.unlockedLevels.size() <= 6 &&
+             data.unlockedLevels[0] is string &&
+             data.placementTaken is bool &&
+             data.darkModePref in ['system', 'light', 'dark'] &&
+             (!('masteredWordsCount' in data) || (data.masteredWordsCount is int && data.masteredWordsCount >= 0 && data.masteredWordsCount <= 100000)) &&
+             (!('totalExercisesAnswered' in data) || (data.totalExercisesAnswered is int && data.totalExercisesAnswered >= 0 && data.totalExercisesAnswered <= 1000000)) &&
+             (!('totalExercisesCorrect' in data) || (data.totalExercisesCorrect is int && data.totalExercisesCorrect >= 0 && data.totalExercisesCorrect <= 1000000)) &&
+             (!('certifiedLevels' in data) || (data.certifiedLevels is list && data.certifiedLevels.size() <= 6)) &&
+             (!('remediationLessonIds' in data) || (data.remediationLessonIds is list && data.remediationLessonIds.size() <= 20));
+    }
+
+    function isValidExamAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidCefr(data.cefrLevel) &&
+             data.overallPercent is int && data.overallPercent >= 0 && data.overallPercent <= 100 &&
+             data.grammarScore is int && data.grammarScore >= 0 && data.grammarScore <= 8 &&
+             data.readingScore is int && data.readingScore >= 0 && data.readingScore <= 6 &&
+             data.listeningScore is int && data.listeningScore >= 0 && data.listeningScore <= 6 &&
+             data.writingScore is int && data.writingScore >= 0 && data.writingScore <= 5 &&
+             data.passed is bool &&
+             data.diagnosticSummaryPt is string && data.diagnosticSummaryPt.size() >= 1 && data.diagnosticSummaryPt.size() <= 4000 &&
+             data.remediationLessonIds is list && data.remediationLessonIds.size() <= 20;
+    }
+
+    function isValidSrsItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 128 &&
+             isValidCefr(data.cefrLevel) &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 600 &&
+             data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 400 &&
+             data.userWrongAnswer is string && data.userWrongAnswer.size() <= 400 &&
+             data.ruleSummary is string && data.ruleSummary.size() >= 1 && data.ruleSummary.size() <= 1000 &&
+             (!('aiExplanation' in data) || (data.aiExplanation is string && data.aiExplanation.size() <= 2500)) &&
+             data.box is int && data.box >= 1 && data.box <= 5 &&
+             data.nextReviewAtMillis is int && data.nextReviewAtMillis >= 0 &&
+             data.errorCount is int && data.errorCount >= 1 && data.errorCount <= 10000;
+    }
+
+    function isValidCustomLesson(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidCefr(data.cefrLevel) &&
+             data.unitTitle is string && data.unitTitle.size() >= 1 && data.unitTitle.size() <= 120 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 240 &&
+             data.grammarExplanation is string && data.grammarExplanation.size() >= 1 && data.grammarExplanation.size() <= 6000 &&
+             data.portugueseComparison is string && data.portugueseComparison.size() >= 1 && data.portugueseComparison.size() <= 4000 &&
+             data.culturalPronunciationTip is string && data.culturalPronunciationTip.size() >= 1 && data.culturalPronunciationTip.size() <= 2000 &&
+             data.vocabulary is list && data.vocabulary.size() <= 20 &&
+             data.examples is list && data.examples.size() <= 15 &&
+             data.exercises is list && data.exercises.size() <= 15 &&
+             data.xpReward is int && data.xpReward >= 10 && data.xpReward <= 500;
+    }
+
+    function isValidTutorMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidCefr(data.cefrLevel) &&
+             data.role in ['user', 'assistant'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             (!('correction' in data) || (data.correction is string && data.correction.size() <= 1500)) &&
+             (!('translationPt' in data) || (data.translationPt is string && data.translationPt.size() <= 2000));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'currentLevel', 'xp', 'streakDays',
+                         'hearts', 'lastPracticeDay', 'completedLessonIds',
+                         'unlockedLevels', 'placementTaken', 'darkModePref',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'currentLevel', 'xp', 'streakDays',
+                         'hearts', 'lastPracticeDay', 'completedLessonIds',
+                         'unlockedLevels', 'placementTaken', 'darkModePref',
+                         'masteredWordsCount', 'totalExercisesAnswered', 'totalExercisesCorrect',
+                         'certifiedLevels', 'remediationLessonIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProgress(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProgress(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'currentLevel', 'xp', 'streakDays', 'hearts',
+                         'lastPracticeDay', 'completedLessonIds', 'unlockedLevels',
+                         'placementTaken', 'darkModePref',
+                         'masteredWordsCount', 'totalExercisesAnswered', 'totalExercisesCorrect',
+                         'certifiedLevels', 'remediationLessonIds', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /srs_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'lessonId', 'cefrLevel', 'prompt', 'correctAnswer',
+                           'userWrongAnswer', 'ruleSummary', 'box', 'nextReviewAtMillis',
+                           'errorCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'lessonId', 'cefrLevel', 'prompt', 'correctAnswer',
+                           'userWrongAnswer', 'ruleSummary', 'aiExplanation', 'box',
+                           'nextReviewAtMillis', 'errorCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidSrsItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidSrsItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'userWrongAnswer', 'ruleSummary', 'aiExplanation', 'box',
+                           'nextReviewAtMillis', 'errorCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /custom_lessons/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'cefrLevel', 'unitTitle', 'title', 'subtitle',
+                           'grammarExplanation', 'portugueseComparison',
+                           'culturalPronunciationTip', 'vocabulary', 'examples',
+                           'exercises', 'xpReward', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cefrLevel', 'unitTitle', 'title', 'subtitle',
+                           'grammarExplanation', 'portugueseComparison',
+                           'culturalPronunciationTip', 'vocabulary', 'examples',
+                           'exercises', 'xpReward', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidCustomLesson(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         isValidCustomLesson(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'subtitle', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(lessonId);
+      }
+
+      match /tutor_messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'cefrLevel', 'role', 'text', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cefrLevel', 'role', 'text',
+                           'correction', 'translationPt', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidTutorMessage(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         isValidTutorMessage(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'correction', 'translationPt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /exam_attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'cefrLevel', 'overallPercent', 'grammarScore',
+                           'readingScore', 'listeningScore', 'writingScore',
+                           'passed', 'diagnosticSummaryPt', 'remediationLessonIds',
+                           'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cefrLevel', 'overallPercent', 'grammarScore',
+                           'readingScore', 'listeningScore', 'writingScore',
+                           'passed', 'diagnosticSummaryPt', 'remediationLessonIds',
+                           'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidExamAttempt(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+    }
+  }
+}

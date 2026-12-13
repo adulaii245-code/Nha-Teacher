@@ -1,0 +1,6 @@
+{
+  "name": "FluencyMaster AI",
+  "description": "Plataforma completa de inglês CEFR (A1 a C2) para falantes de português com 1.200+ aulas passo a passo, simulação de conversação com IA, revisão SRS, cache offline e exames oficiais de certificação.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
